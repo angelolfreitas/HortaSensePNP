@@ -1,0 +1,26 @@
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/hortasense?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true}
+    username: ${DB_USER:hortasense}
+    password: ${DB_PASSWORD:hortasense}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate   # o Hibernate só confere; quem cria tabelas é o Flyway
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  jackson:
+    property-naming-strategy: SNAKE_CASE   # mesmos nomes de campo usados no Python
+
+app:
+  jwt:
+    secret: ${JWT_SECRET}   # obrigatória, sem valor padrão
+  admin:
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}
+  mqtt:
+    enabled: ${MQTT_ENABLED:true}
+    broker: ${MQTT_BROKER:tcp://broker.emqx.io:1883}
+    topic: ${MQTT_TOPIC:hortasense/grupo01/estufa01/telemetria}
+    device: ${MQTT_DEVICE:hortasense_01}
+    devices-topic: ${MQTT_DEVICES_TOPIC:}   # ex.: hortasense/SEU_ID/devices/+/telemetry
