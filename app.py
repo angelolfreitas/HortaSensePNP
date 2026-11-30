@@ -1,19 +1,17 @@
-
 """
 HortaSense — Aplicação principal.
 
 Configura a navegação multipáginas e a identidade
 visual da barra lateral do dashboard.
 
-A camada de persistência é gerenciada pelo database.py,
-que atualmente utiliza Supabase.
-
+A camada de dados (database.py) consulta a API Spring Boot.
 As funcionalidades permanecem separadas nos módulos
 da pasta pages.
 """
 
 import streamlit as st
 
+from auth import autenticado, sair, usuario_atual
 from database import inicializar_banco
 from hortasense_theme import aplicar_tema
 
@@ -31,11 +29,15 @@ def main():
     """Inicializa os recursos e configura a navegação."""
 
     aplicar_tema()
-
-    # Mantém a inicialização prevista pela camada de dados.
-    # Na integração atual com Supabase, esta função
-    # preserva a compatibilidade com a aplicação.
     inicializar_banco()
+
+    # Sem login, a única página disponível é a de acesso.
+    if not autenticado():
+        st.navigation(
+            [st.Page("pages/login.py", title="Entrar")],
+            position="hidden",
+        ).run()
+        return
 
     # ==========================================
     # REGISTRO DAS PÁGINAS
@@ -66,26 +68,32 @@ def main():
         icon=":material/notifications:",
     )
 
+    dispositivos = st.Page(
+        "pages/dispositivos.py",
+        title="Dispositivos",
+        icon=":material/sensors:",
+    )
+
     configuracoes = st.Page(
         "pages/configuracoes.py",
         title="Configurações",
         icon=":material/settings:",
     )
 
+    paginas = [
+        visao_geral,
+        monitoramento_ar,
+        historico,
+        alertas,
+        dispositivos,
+        configuracoes,
+    ]
+
     # ==========================================
     # NAVEGAÇÃO
     # ==========================================
 
-    navegacao = st.navigation(
-        [
-            visao_geral,
-            monitoramento_ar,
-            historico,
-            alertas,
-            configuracoes,
-        ],
-        position="hidden",
-    )
+    navegacao = st.navigation(paginas, position="hidden")
 
     # ==========================================
     # MENU LATERAL
@@ -101,40 +109,13 @@ def main():
 
         st.caption("MENU PRINCIPAL")
 
-        st.page_link(
-            visao_geral,
-            label="Visão Geral",
-            icon=":material/dashboard:",
-            width="stretch",
-        )
-
-        st.page_link(
-            monitoramento_ar,
-            label="Condições do Ar",
-            icon=":material/air:",
-            width="stretch",
-        )
-
-        st.page_link(
-            historico,
-            label="Histórico e Irrigação",
-            icon=":material/show_chart:",
-            width="stretch",
-        )
-
-        st.page_link(
-            alertas,
-            label="Alertas e Ocorrências",
-            icon=":material/notifications:",
-            width="stretch",
-        )
-
-        st.page_link(
-            configuracoes,
-            label="Configurações",
-            icon=":material/settings:",
-            width="stretch",
-        )
+        for pagina in paginas:
+            st.page_link(
+                pagina,
+                label=pagina.title,
+                icon=pagina.icon,
+                width="stretch",
+            )
 
         st.divider()
 
@@ -142,6 +123,12 @@ def main():
         st.caption("DISPOSITIVO")
         st.markdown("**ESP32 • HortaSense 01**")
         st.caption("MVP IoT — Microcontroladores")
+
+        st.divider()
+        st.caption(f"Conectado como {usuario_atual()['nome']} ({usuario_atual()['role']})")
+        if st.button("Sair", type="primary", width="stretch"):
+            sair()
+            st.rerun()
 
     # Executa a página selecionada.
     navegacao.run()
